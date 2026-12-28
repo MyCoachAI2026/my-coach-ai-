@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+
+<html lang="es">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="theme-color" content="#172b3a">
+
+<title>MY COACH AI</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;font-family:Arial,sans-serif;background:#f2f5f7;color:#172b3a;padding:20px}
+
+main{max-width:600px;margin:auto}
+
+header{background:#172b3a;color:white;padding:25px;border-radius:20px}
+
+h1{margin:0;font-size:30px}
+
+header p{margin-bottom:0;color:#dce7ed}
+
+.card{background:white;padding:20px;border-radius:18px;margin-top:16px;box-shadow:0 3px 14px #0000000c}
+
+label{display:block;font-weight:bold;margin-bottom:8px}
+
+select,button{width:100%;padding:14px;border-radius:12px;font-size:16px;margin:6px 0;border:1px solid #ccd5dc}
+
+button{background:#187b70;color:white;border:0;font-weight:bold}
+
+button.secondary{background:#e5edf0;color:#172b3a}
+
+#clock{font-size:48px;text-align:center;font-weight:bold;margin:15px}
+
+#instruction{font-size:20px;line-height:1.5;text-align:center;min-height:65px}
+
+.small{color:#647782;font-size:13px}
+
+</style>
+
+</head>
+
+<body>
+
+<main>
+
+<header>
+
+<h1>MY COACH AI</h1>
+
+<p>Tu entrenadora personal. Constancia, fuerza y salud.</p>
+
+</header>
+
+<section class="card">
+
+<label for="workout">Elige tu entrenamiento</label>
+
+<select id="workout">
+
+<option value="run">Running suave</option>
+
+<option value="intervals">Series de running</option>
+
+<option value="strength">Fuerza</option>
+
+<option value="bike">Bicicleta</option>
+
+<option value="swim">Natación</option>
+
+</select>
+
+<button onclick="startWorkout()">Comenzar entrenamiento</button>
+
+</section>
+
+<section class="card">
+
+<div id="instruction">¡Vamos a entrenar! Elige una sesión y pulsa comenzar.</div>
+
+<div id="clock">00:00</div>
+
+<button onclick="togglePause()" class="secondary">Pausar / Continuar</button>
+
+<button onclick="nextStep()">Siguiente ejercicio</button>
+
+<button onclick="stopWorkout()" class="secondary">Finalizar</button>
+
+<button onclick="speakInstruction()">Repetir indicación por voz</button>
+
+</section>
+
+<section class="card">
+
+<h3>Tu progreso</h3>
+
+<p id="progress">Entrenamientos completados: 0</p>
+
+<label for="notes">Notas de tu entrenamiento</label>
+
+<textarea id="notes" rows="3" style="width:100%;padding:10px;border:1px solid #ccd5dc;border-radius:10px" placeholder="¿Cómo te has sentido hoy?"></textarea>
+
+<button onclick="saveNotes()">Guardar notas</button>
+
+<p class="small">Los datos se guardan en este dispositivo.</p>
+
+</section>
+
+</main>
+
+<script>
+
+const sessions={
+
+run:[
+
+["Calentamiento","Camina rápido durante 5 minutos."],
+
+["Carrera suave","Corre 20 minutos a ritmo cómodo. Debes poder hablar."],
+
+["Vuelta a la calma","Camina 5 minutos y respira tranquilamente."]
+
+],
+
+intervals:[
+
+["Calentamiento","Camina y trota suavemente durante 10 minutos."],
+
+["Intervalo rápido","Corre 2 minutos a ritmo vivo, sin esprintar."],
+
+["Recuperación","Camina o trota 2 minutos."],
+
+["Repetición","Alterna el intervalo y la recuperación 4 veces."],
+
+["Vuelta a la calma","Camina 5 minutos."]
+
+],
+
+strength:[
+
+["Sentadillas","Haz 3 series de 12 repeticiones. Descansa 60 segundos."],
+
+["Puente de glúteos","Haz 3 series de 15 repeticiones."],
+
+["Remo","Haz 3 series de 12 repeticiones."],
+
+["Plancha","Haz 3 series de 20 segundos."]
+
+],
+
+bike:[
+
+["Calentamiento","Pedalea suave durante 5 minutos."],
+
+["Trabajo principal","Pedalea 20 minutos a intensidad moderada."],
+
+["Vuelta a la calma","Pedalea suave durante 5 minutos."]
+
+],
+
+swim:[
+
+["Adaptación","Nada suavemente durante 5 minutos."],
+
+["Técnica","Practica la respiración y la técnica durante 10 minutos."],
+
+["Nado suave","Nada a ritmo cómodo durante 10 minutos."]
+
+]
+
+};
+
+let steps=[],index=0,seconds=0,timer=null,paused=true,completed=0;
+
+function startWorkout(){
+
+steps=sessions[document.getElementById("workout").value];
+
+index=0;seconds=0;paused=false;
+
+clearInterval(timer);
+
+showStep();
+
+timer=setInterval(()=>{
+
+if(!paused){seconds++;showClock();}
+
+},1000);
+
+speakInstruction();
+
+}
+
+function showStep(){
+
+if(index>=steps.length){stopWorkout(true);return;}
+
+document.getElementById("instruction").textContent=
+
+steps[index][0]+": "+steps[index][1];
+
+showClock();
+
+}
+
+function showClock(){
+
+let m=String(Math.floor(seconds/60)).padStart(2,"0");
+
+let s=String(seconds%60).padStart(2,"0");
+
+document.getElementById("clock").textContent=m+":"+s;
+
+}
+
+function nextStep(){
+
+if(!steps.length)return;
+
+index++;
+
+seconds=0;
+
+if(index>=steps.length){stopWorkout(true);return;}
+
+showStep();speakInstruction();
+
+}
+
+function togglePause(){
+
+if(!steps.length)return;
+
+paused=!paused;
+
+if(!paused)speakInstruction();
+
+}
+
+function speakInstruction(){
+
+if(!steps.length)return;
+
+if("speechSynthesis" in window){
+
+speechSynthesis.cancel();
+
+let msg=new SpeechSynthesisUtterance(
+
+steps[index][0]+". "+steps[index][1]);
+
+msg.lang="es-ES";msg.rate=0.95;
+
+speechSynthesis.speak(msg);
+
+}
+
+}
+
+function stopWorkout(finished=false){
+
+clearInterval(timer);timer=null;paused=true;
+
+if(finished){
+
+completed++;
+
+document.getElementById("progress").textContent=
+
+"Entrenamientos completados: "+completed;
+
+document.getElementById("instruction").textContent=
+
+"¡Entrenamiento terminado! Buen trabajo. Recuerda hidratarte y recuperarte.";
+
+}else{
+
+document.getElementById("instruction").textContent=
+
+"Entrenamiento detenido. Cuando quieras, puedes comenzar otra sesión.";
+
+}
+
+steps=[];index=0;seconds=0;showClock();
+
+if("speechSynthesis" in window)speechSynthesis.cancel();
+
+}
+
+function saveNotes(){
+
+localStorage.setItem("myCoachNotes",document.getElementById("notes").value);
+
+alert("Notas guardadas en este dispositivo.");
+
+}
+
+document.getElementById("notes").value=
+
+localStorage.getItem("myCoachNotes")||"";
+
+</script>
+
+</body>
+
+</html>
