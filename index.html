@@ -245,7 +245,40 @@ if(!paused)speakInstruction();
 }
 
 function speakInstruction(){
+function speakInstruction(){
 
+  if(!steps.length)return;
+
+  const synth=window.speechSynthesis;
+
+  if(!synth){
+    alert("La voz no está disponible en este navegador.");
+    return;
+  }
+
+  synth.cancel();
+
+  const msg=new SpeechSynthesisUtterance(
+    steps[index][0]+". "+steps[index][1]
+  );
+
+  const voices=synth.getVoices();
+
+  const spanishVoice=voices.find(v =>
+    v.lang.toLowerCase().startsWith("es")
+  );
+
+  if(spanishVoice){
+    msg.voice=spanishVoice;
+  }
+
+  msg.lang="es-ES";
+  msg.rate=0.9;
+  msg.pitch=1;
+  msg.volume=1;
+
+  synth.speak(msg);
+}
 if(!steps.length)return;
 
 if("speechSynthesis" in window){
