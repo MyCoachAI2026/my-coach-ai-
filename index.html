@@ -64,6 +64,7 @@ button.secondary{
   min-height:65px
 }
 .small{color:#647782;font-size:13px}
+#voiceStatus{text-align:center;min-height:20px}
 </style>
 </head>
 
@@ -93,6 +94,8 @@ button.secondary{
 </div>
 
 <div id="clock">00:00</div>
+
+<p id="voiceStatus" class="small">Voz preparada.</p>
 
 <button onclick="togglePause()" class="secondary">
 Pausar / Continuar
@@ -126,13 +129,11 @@ placeholder="¿Cómo te has sentido hoy?"></textarea>
 
 <script>
 const sessions={
-
 run:[
 ["Calentamiento","Camina rápido durante 5 minutos."],
 ["Carrera suave","Corre 20 minutos a ritmo cómodo. Debes poder hablar."],
 ["Vuelta a la calma","Camina 5 minutos y respira tranquilamente."]
 ],
-
 intervals:[
 ["Calentamiento","Camina y trota suavemente durante 10 minutos."],
 ["Intervalo rápido","Corre 2 minutos a ritmo vivo, sin esprintar."],
@@ -140,26 +141,22 @@ intervals:[
 ["Repetición","Alterna el intervalo y la recuperación 4 veces."],
 ["Vuelta a la calma","Camina 5 minutos."]
 ],
-
 strength:[
 ["Sentadillas","Haz 3 series de 12 repeticiones. Descansa 60 segundos."],
 ["Puente de glúteos","Haz 3 series de 15 repeticiones."],
 ["Remo","Haz 3 series de 12 repeticiones."],
 ["Plancha","Haz 3 series de 20 segundos."]
 ],
-
 bike:[
 ["Calentamiento","Pedalea suave durante 5 minutos."],
 ["Trabajo principal","Pedalea 20 minutos a intensidad moderada."],
 ["Vuelta a la calma","Pedalea suave durante 5 minutos."]
 ],
-
 swim:[
 ["Adaptación","Nada suavemente durante 5 minutos."],
 ["Técnica","Practica la respiración y la técnica durante 10 minutos."],
 ["Nado suave","Nada a ritmo cómodo durante 10 minutos."]
 ]
-
 };
 
 let steps=[];
@@ -170,14 +167,12 @@ let paused=true;
 let completed=Number(localStorage.getItem("myCoachCompleted")||0);
 
 function startWorkout(){
-
   steps=sessions[document.getElementById("workout").value];
   index=0;
   seconds=0;
   paused=false;
 
   clearInterval(timer);
-
   showStep();
   speakInstruction();
 
@@ -190,7 +185,6 @@ function startWorkout(){
 }
 
 function showStep(){
-
   if(index>=steps.length){
     stopWorkout(true);
     return;
@@ -203,15 +197,12 @@ function showStep(){
 }
 
 function showClock(){
-
   let m=String(Math.floor(seconds/60)).padStart(2,"0");
   let s=String(seconds%60).padStart(2,"0");
-
   document.getElementById("clock").textContent=m+":"+s;
 }
 
 function nextStep(){
-
   if(!steps.length)return;
 
   index++;
@@ -227,7 +218,6 @@ function nextStep(){
 }
 
 function togglePause(){
-
   if(!steps.length)return;
 
   paused=!paused;
@@ -238,22 +228,26 @@ function togglePause(){
 }
 
 function speakInstruction(){
+  const status=document.getElementById("voiceStatus");
 
-  if(!steps.length)return;
+  if(!steps.length){
+    status.textContent="Primero comienza un entrenamiento.";
+    return;
+  }
 
-  if(!("speechSynthesis" in window)){
-    alert("Tu navegador no admite la función de voz.");
+  if(!("speechSynthesis" in window) ||
+     typeof SpeechSynthesisUtterance==="undefined"){
+    status.textContent="Este navegador no permite reproducir voz.";
     return;
   }
 
   const synth=window.speechSynthesis;
-
   synth.cancel();
-  synth.resume();
 
-  const msg=new SpeechSynthesisUtterance(
-    steps[index][0]+". "+steps[index][1]
-  );
+  const textToSpeak=
+    steps[index][0]+". "+steps[index][1];
+
+  const msg=new SpeechSynthesisUtterance(textToSpeak);
 
   msg.lang="es-ES";
   msg.rate=0.9;
@@ -262,27 +256,48 @@ function speakInstruction(){
 
   const voices=synth.getVoices();
 
-  const spanishVoice=voices.find(voice=>
-    voice.lang.toLowerCase().startsWith("es")
+  const spanishVoices=voices.filter(voice=>
+    voice.lang && voice.lang.toLowerCase().startsWith("es")
   );
 
-  if(spanishVoice){
-    msg.voice=spanishVoice;
+  const spanishFemale=spanishVoices.find(voice=>
+    /female|mujer|femenina|monica|paulina|lucia|helena|samantha/i.test(voice.name)
+  );
+
+  const spanishSpain=spanishVoices.find(voice=>
+    voice.lang.toLowerCase()==="es-es"
+  );
+
+  const selectedVoice=spanishFemale || spanishSpain || spanishVoices[0];
+
+  if(selectedVoice){
+    msg.voice=selectedVoice;
   }
 
+  msg.onstart=()=>{
+    status.textContent="Reproduciendo indicación de voz…";
+  };
+
+  msg.onend=()=>{
+    status.textContent="Indicación reproducida.";
+  };
+
+  msg.onerror=(event)=>{
+    status.textContent="No se pudo reproducir la voz: "+event.error;
+  };
+
+  status.textContent="Intentando activar la voz…";
+  synth.resume();
   synth.speak(msg);
 }
 
 function stopWorkout(finished=false){
-
   clearInterval(timer);
   timer=null;
   paused=true;
 
   if(finished){
-
     completed++;
-
     localStorage.setItem("myCoachCompleted",completed);
 
     document.getElementById("progress").textContent=
@@ -290,32 +305,28 @@ function stopWorkout(finished=false){
 
     document.getElementById("instruction").textContent=
       "¡Entrenamiento terminado! Buen trabajo. Recuerda hidratarte y recuperarte.";
-
   }else{
-
     document.getElementById("instruction").textContent=
       "Entrenamiento detenido. Cuando quieras, puedes comenzar otra sesión.";
-
   }
 
   steps=[];
   index=0;
   seconds=0;
-
   showClock();
 
   if("speechSynthesis" in window){
     window.speechSynthesis.cancel();
   }
+
+  document.getElementById("voiceStatus").textContent="Voz detenida.";
 }
 
 function saveNotes(){
-
   localStorage.setItem(
     "myCoachNotes",
     document.getElementById("notes").value
   );
-
   alert("Notas guardadas en este dispositivo.");
 }
 
