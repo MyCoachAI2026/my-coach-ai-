@@ -1,0 +1,10 @@
+{
+  "name": "MY COACH AI",
+  "short_name": "MY COACH",
+  "description": "Tu entrenadora personal inteligente",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f2f5f7",
+  "theme_color": "#172b3a",
+  "lang": "es"
+}
